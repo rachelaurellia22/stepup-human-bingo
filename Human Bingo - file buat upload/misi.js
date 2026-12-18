@@ -4,11 +4,12 @@
 //    misi  : tulisan di kotak bingo
 //    tanya : pertanyaan lanjutan yang wajib ditanya sebelum foto bareng
 //  Isi 16 misi. Kalau lebih dari 16, tiap kartu ambil 16 secara acak.
-//  Ganti angka "acak" (misal 1 jadi 2) buat ngacak ulang susunan semua kartu.
+//  Tiap peserta baru dikasih 1 dari 5 tipe kartu (A-E) secara random.
 // =====================================================================
 window.BINGO = {
-  acak: 1,          // ganti angkanya buat susunan kartu baru
-  jumlahTipe: 3,    // jumlah tipe kartu (A, B, C)
+  mode: "tipe",     // tiap peserta baru otomatis dapet 1 tipe kartu secara random (peserta nggak bisa ngacak sendiri)
+  jumlahTipe: 5,    // jumlah tipe kartu: 5 = Kartu A, B, C, D, E (sama persis kayak kartu kertas)
+  acak: 1,          // ganti angkanya kalau mau susunan A-E yang baru (kartu kertas harus dibikin ulang juga)
   wajibFoto: true,  // kotak baru dianggap terisi kalau ada foto bareng
   misi: [
     { misi: "Ke sini naik lebih dari 1 kendaraan",              tanya: "Naik apa aja tadi?" },

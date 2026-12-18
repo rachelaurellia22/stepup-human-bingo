@@ -171,6 +171,18 @@
         const c = mod[y][x];
         if (c === mod[y][x + 1] && c === mod[y + 1][x] && c === mod[y + 1][x + 1]) p += 3;
       }
+      // rule 3: finder-like 1:1:3:1:1 patterns with 4 light modules on one side
+      const P1 = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], P2 = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+      for (let y = 0; y < size; y++) for (let x = 0; x + 11 <= size; x++) for (const horiz of [true, false]) {
+        let m1 = true, m2 = true;
+        for (let k = 0; k < 11 && (m1 || m2); k++) {
+          const v = (horiz ? mod[y][x + k] : mod[x + k][y]) ? 1 : 0;
+          if (v !== P1[k]) m1 = false;
+          if (v !== P2[k]) m2 = false;
+        }
+        if (m1) p += 40;
+        if (m2) p += 40;
+      }
       let dark = 0;
       mod.forEach((r) => r.forEach((v) => (dark += v ? 1 : 0)));
       const total = size * size;

@@ -91,10 +91,16 @@
     .topbar .t { font-size: 15px; }
     .badge { padding: 5px 9px; font-size: 12px; }
     .menu-btn { width: 34px; height: 34px; }
+    .badge .w { display: none; }
+    .cell { padding-left: 4px; padding-right: 3px; letter-spacing: -.15px; }
     .grid { gap: 5px; }
     .title { font-size: 40px; }
   }
   .share-img { width: 100%; border-radius: 14px; display: block; box-shadow: 0 4px 16px rgba(11,42,99,.2); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--lav); border-radius: 14px; padding: 4px; margin-bottom: 12px; }
+  .seg button { padding: 11px 8px; border-radius: 11px; font-weight: 800; font-size: 14px; color: var(--grey); }
+  .seg button.on { background: #fff; color: var(--navy); box-shadow: 0 2px 8px rgba(11,42,99,.12); }
+  .share-img.busy { opacity: .35; }
   .share-tip { font-size: 13px; color: var(--grey); text-align: center; margin: 10px 0 4px; line-height: 1.4; }
   .gallery { display: block; text-align: center; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--blue); position: relative; overflow: hidden; }
   .gallery input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; font-size: 0; }
@@ -113,6 +119,13 @@
   .cell.win { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
   .cell.win .tick { background: var(--gold); color: var(--navy); }
   .cell.free { background: var(--gold); border-color: var(--gold); justify-content: center; text-align: center; font-weight: 900; }
+  .grid.deal .cell { animation: deal .55s cubic-bezier(.2,1.35,.4,1) both; }
+  @keyframes deal { from { opacity: 0; transform: translateY(-34px) rotate(var(--r, -8deg)) scale(.55); } }
+  @media (prefers-reduced-motion: reduce) { .grid.deal .cell { animation: none; } }
+  .shuffle-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+  .shuffle-btn { background: #fff; color: var(--blue); font-weight: 800; font-size: 14px; padding: 10px 16px; border-radius: 99px;
+    box-shadow: 0 2px 8px rgba(11,42,99,.1); }
+  .shuffle-btn:active { transform: scale(.96); }
   .hint { text-align: center; color: var(--grey); font-size: 13px; margin: 14px 8px 0; line-height: 1.4; }
 
   /* ---------- bottom sheet ---------- */
@@ -185,7 +198,7 @@
   <div class="topbar">
     <img src="stepup_logo.png" alt="StepUp">
     <div class="t">HUMAN BINGO<small id="gHello"></small></div>
-    <span class="badge" id="gBadge">KARTU A</span>
+    <span class="badge" id="gBadge"><span class="w">KARTU </span><span id="gCode">A</span></span>
     <button class="menu-btn" id="gMenu" aria-label="Menu">⋯</button>
   </div>
   <div class="status"><span id="gCount">0/16 kotak</span><span class="b" id="gBingo"></span></div>
@@ -242,6 +255,7 @@
       </ol>
     </div>
     <div class="actions" style="margin-top:16px">
+      <button class="btn btn-blue" id="mSound">🔊 Suara: ON</button>
       <button class="btn btn-ghost danger" id="mReset">Mulai ulang (hapus semua isi kartu)</button>
       <button class="btn btn-gold" id="mClose">Tutup</button>
     </div>
@@ -262,9 +276,10 @@
 <div class="scrim hidden" id="shareM">
   <div class="sheet">
     <div class="grab"></div>
-    <h2>Kartu kamu jadi foto! 📸</h2>
+    <h2>Foto kartu kamu 📸</h2>
+    <div class="seg" id="shSeg"><button data-s="roll">🎞️ Roll film</button><button data-s="kolase">🖼️ Kolase</button></div>
     <img class="share-img" id="shImg" alt="Kartu bingo kamu">
-    <p class="share-tip">Tekan lama fotonya buat simpan ke galeri, atau tap tombol di bawah.<br>Post di Story IG/TikTok & tag <b>@stepup.scholarship</b> <b>@ruangpeduli_org</b></p>
+    <p class="share-tip">Tekan lama fotonya buat simpan, atau tap tombol di bawah.<br>Post di Story & tag <b>@stepup.scholarship</b> <b>@ruangpeduli_org</b></p>
     <div class="actions">
       <button class="btn btn-blue" id="shGo">Simpan / Bagikan</button>
       <button class="btn btn-ghost" id="shClose">Tutup</button>
@@ -291,12 +306,61 @@
   const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 2600); };
   const fmtTime = (ms) => new Date(ms).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
+  // ---------- sound (Web Audio, no files needed) ----------
+  const SND = (() => {
+    let ctx = null, on = true, count = 0;
+    try { on = localStorage.getItem(KEY + "-sound") !== "off"; } catch {}
+    function ac() {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!ctx) { try { ctx = new C(); } catch { return null; } }
+      if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+      return ctx;
+    }
+    function tone(f, at, dur, type, vol, slideTo) {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+    }
+    const FX = {
+      tap: () => tone(1200, 0, 0.05, "sine", 0.06),
+      ok: () => { tone(988, 0, 0.12, "sine", 0.16); tone(1319, 0.08, 0.24, "sine", 0.16); },
+      err: () => { tone(330, 0, 0.12, "triangle", 0.14); tone(247, 0.1, 0.22, "triangle", 0.14); },
+      shuffle: () => { for (let i = 0; i < 9; i++) tone(500 + Math.random() * 900, i * 0.045, 0.04, "square", 0.03); tone(1568, 0.45, 0.2, "sine", 0.12); },
+      bingo: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, 0.22, "triangle", 0.2));
+        [1047, 1319, 1568].forEach((f) => tone(f, 0.42, 0.95, "sine", 0.11)); tone(2093, 0.42, 0.5, "triangle", 0.05); },
+      full: () => { [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.09, 0.2, "triangle", 0.18));
+        [1047, 1319, 1568, 2093].forEach((f) => tone(f, 0.75, 1.5, "sine", 0.09)); },
+      clear: () => tone(660, 0, 0.2, "sine", 0.08, 330),
+    };
+    return {
+      play(n) { count++; if (!on) return; try { FX[n] && FX[n](); } catch {} },
+      unlock() { const c = ac(); if (!c) return; try { const b = c.createBuffer(1, 1, 22050), src = c.createBufferSource(); src.buffer = b; src.connect(c.destination); src.start(0); } catch {} },
+      toggle() { on = !on; try { localStorage.setItem(KEY + "-sound", on ? "on" : "off"); } catch {} if (on) FX.ok(); return on; },
+      get on() { return on; }, get count() { return count; }, get state() { return ctx ? ctx.state : "none"; },
+    };
+  })();
+  // iOS/Android only allow audio after the first tap
+  ["touchend", "click", "keydown"].forEach((ev) => document.addEventListener(ev, () => SND.unlock(), { once: true, capture: true }));
+
   const MISSIONS = (CFG.misi || []).filter((m) => m && m.misi).map((m) => ({ id: hash(m.misi), misi: m.misi, tanya: m.tanya || "" }));
   const TYPES = "ABCDEFGH".slice(0, Math.max(1, Math.min(8, CFG.jumlahTipe || 3))).split("");
   const NEED_PHOTO = CFG.wajibFoto !== false;
 
-  function layout(type) {
-    const r = rng((CFG.acak || 1) * 7919 + type.charCodeAt(0) * 104729);
+  // "tipe" (default): each new player is randomly given one of the card types (A, B, C, ...), same as the paper cards.
+  // "acak": every phone gets its own unique order. Players can never reshuffle themselves.
+  const MODE = CFG.mode === "acak" ? "acak" : "tipe";
+  const newSeed = () => (Math.random() * 4294967296) >>> 0;
+  const cardCode = () => (MODE === "acak" && S.seed != null)
+    ? "#" + (S.seed % 46656).toString(36).toUpperCase().padStart(3, "0") : S.type;
+  function layout() {
+    const seed = (MODE === "acak" && S.seed != null) ? S.seed : (CFG.acak || 1) * 7919 + S.type.charCodeAt(0) * 104729;
+    const r = rng(seed);
     const pool = MISSIONS.slice();
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     const cells = pool.slice(0, SIZE);
@@ -324,28 +388,35 @@
   function showJoin() { $("join").classList.remove("hidden"); $("game").classList.add("hidden"); }
   $("jGo").onclick = () => {
     const name = $("jName").value.trim(), school = $("jSchool").value.trim();
-    if (!name) { $("jErr").textContent = "Isi nama panggilanmu dulu ya."; return; }
+    if (!name) { $("jErr").textContent = "Isi nama panggilanmu dulu ya."; SND.play("err"); return; }
     if (!MISSIONS.length) { $("jErr").textContent = "Daftar misi kosong. Cek file misi.js."; return; }
     const type = TYPES[Math.floor(Math.random() * TYPES.length)];
-    S = { name, school, type, filled: {}, lines: [], full: null, joinedAt: Date.now() };
-    save(); startGame();
+    S = { name, school, type, seed: newSeed(), filled: {}, lines: [], full: null, joinedAt: Date.now() };
+    save(); startGame(true);
+    SND.play("shuffle");
   };
 
   // ---------- game ----------
-  function startGame() {
-    cells = layout(S.type);
+  let dealing = false;
+  function startGame(deal) {
+    cells = layout();
+    dealing = !!deal;
     $("join").classList.add("hidden"); $("game").classList.remove("hidden");
     $("gHello").textContent = "Halo, " + S.name + "!";
-    $("gBadge").textContent = "KARTU " + S.type;
+    $("gCode").textContent = cardCode();
     render();
   }
   function render() {
     const winSet = new Set(completedLines().flat());
     const grid = $("grid");
     grid.innerHTML = "";
+    grid.classList.toggle("deal", dealing);
+    if (dealing) { dealing = false; clearTimeout(render._d); render._d = setTimeout(() => grid.classList.remove("deal"), 1400); }
     cells.forEach((c, i) => {
       const b = document.createElement("button");
       b.className = "cell";
+      b.style.animationDelay = i * 38 + "ms";
+      b.style.setProperty("--r", (Math.random() * 30 - 15).toFixed(1) + "deg");
       const f = S.filled[c.id];
       if (c.free) { b.classList.add("free"); b.textContent = c.misi; }
       else if (f) {
@@ -371,7 +442,8 @@
   function openSheet(i) {
     open = i; pendingPhoto = null;
     const c = cells[i], f = S.filled[c.id];
-    $("sKicker").textContent = `KOTAK ${i + 1} · KARTU ${S.type}`;
+    $("sKicker").textContent = `KOTAK ${i + 1} · KARTU ${cardCode()}`;
+    SND.play("tap");
     $("sTitle").textContent = c.misi;
     $("sAsk").textContent = c.tanya || "Tanya 1 hal lagi soal ini!";
     $("sAnswer").placeholder = c.tanya || "jawabannya";
@@ -444,13 +516,14 @@
     const c = cells[open], f = S.filled[c.id];
     const photo = pendingPhoto || (f && f.photo) || "";
     const err = saveCell(open, $("sName").value, $("sAnswer").value, photo);
-    if (err) { $("sErr").textContent = err; return; }
+    if (err) { $("sErr").textContent = err; SND.play("err"); return; }
     closeSheet();
-    if ($("cele").classList.contains("hidden")) toast("Mantap! Kotak terisi ✓");
+    if ($("cele").classList.contains("hidden")) { toast("Mantap! Kotak terisi ✓"); SND.play("ok"); }
   };
   $("sClear").onclick = () => {
     if (!confirm("Kosongkan kotak ini? Fotonya ikut kehapus.")) return;
     delete S.filled[cells[open].id];
+    SND.play("clear");
     S.lines = S.lines.slice(0, completedLines().length);
     if (completedLines().length < LINES.length) S.full = null;
     save(); render(); closeSheet();
@@ -461,6 +534,9 @@
   $("gMenu").onclick = () => menu(true);
   $("mClose").onclick = () => menu(false);
   $("menu").onclick = (e) => { if (e.target === $("menu")) menu(false); };
+  const paintSound = () => { $("mSound").textContent = SND.on ? "🔊 Suara: ON" : "🔇 Suara: OFF"; };
+  $("mSound").onclick = () => { SND.toggle(); paintSound(); };
+  paintSound();
   $("mReset").onclick = () => {
     if (!confirm("Yakin mulai ulang? Semua isi kartu dan foto kehapus.")) return;
     localStorage.removeItem(KEY); location.reload();
@@ -470,13 +546,14 @@
   function celebrate(kind, count) {
     $("cBig").textContent = kind === "full" ? "FULL HOUSE!" : count > 1 ? `BINGO x${count}!` : "BINGO!";
     $("cBig").style.fontSize = kind === "full" ? "52px" : "";
-    $("cWho").textContent = `${S.name} · Kartu ${S.type}`;
+    $("cWho").textContent = `${S.name} · Kartu ${cardCode()}`;
     $("cMsg").textContent = kind === "full"
-      ? "Semua kotak terisi! Langsung lapor ke kakak panitia buat grand prize 🏆"
+      ? "Semua 16 kotak terisi! Kamu udah kenalan sama 16 orang. Keren banget 🏆 Tunjukin ke kakak panitia!"
       : "Tunjukin HP-mu ke kakak panitia sekarang! Habis itu lanjut kejar kartu penuh.";
     $("cTime").textContent = "Jam " + fmtTime(Date.now());
     $("cele").classList.remove("hidden");
     document.body.classList.add("lock");
+    SND.play(kind === "full" ? "full" : "bingo");
     confetti();
     if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
   }
@@ -514,66 +591,247 @@
     if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, "") + "…"; }
     return lines;
   }
-  async function makeCard() {
+  function addGrain(g, W, H, alpha) {
+    const gr = document.createElement("canvas"); gr.width = gr.height = 192;
+    const gx = gr.getContext("2d"), id = gx.createImageData(192, 192);
+    for (let k = 0; k < id.data.length; k += 4) { const v = Math.random() * 255; id.data[k] = id.data[k + 1] = id.data[k + 2] = v; id.data[k + 3] = alpha; }
+    gx.putImageData(id, 0, 0);
+    g.fillStyle = g.createPattern(gr, "repeat"); g.fillRect(0, 0, W, H);
+  }
+  async function finish(cv) {
+    const url = cv.toDataURL("image/jpeg", 0.9);
+    shareBlob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.9));
+    return url;
+  }
+  // warm, slightly faded film look (works on every browser, no ctx.filter needed)
+  function filmGrade(g, w, h) {
+    const R = new Uint8ClampedArray(256), G = new Uint8ClampedArray(256), B = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) {
+      const n = v / 255, sc = n < 0.5 ? 2 * n * n : 1 - 2 * (1 - n) * (1 - n), m = n * 0.55 + sc * 0.45;
+      R[v] = 22 + m * 226; G[v] = 17 + m * 220; B[v] = 24 + m * 196;
+    }
+    const im = g.getImageData(0, 0, w, h), d = im.data, sat = 0.8;
+    for (let k = 0; k < d.length; k += 4) {
+      const r = d[k], gg = d[k + 1], b = d[k + 2], l = 0.299 * r + 0.587 * gg + 0.114 * b;
+      d[k] = R[(l + (r - l) * sat) | 0]; d[k + 1] = G[(l + (gg - l) * sat) | 0]; d[k + 2] = B[(l + (b - l) * sat) | 0];
+    }
+    g.putImageData(im, 0, 0);
+  }
+  function spark(g, sx, sy, sr) {
+    g.fillStyle = "#F9B735"; g.beginPath();
+    for (let k = 0; k < 8; k++) { const a = (Math.PI / 4) * k - Math.PI / 2, r0 = k % 2 ? sr * 0.28 : sr; g.lineTo(sx + Math.cos(a) * r0, sy + Math.sin(a) * r0); }
+    g.closePath(); g.fill();
+  }
+  const FONTS = {
+    SANS: '-apple-system, "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif',
+    SERIF: 'Georgia, "Times New Roman", "Noto Serif", serif',
+    MONO: '"SF Mono", ui-monospace, Menlo, "Roboto Mono", "Courier New", monospace',
+  };
+  // Style 2: full-bleed 16-photo collage with film grade, logo + headline on top
+  async function makeCollage() {
     const W = 1080, H = 1920, cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
-    const g = cv.getContext("2d"), F = '-apple-system, "Segoe UI", Roboto, Arial, sans-serif';
-    g.fillStyle = "#0B2A63"; g.fillRect(0, 0, W, H);
-    g.fillStyle = "rgba(93,174,248,.10)"; g.beginPath(); g.arc(W - 40, 120, 300, 0, 7); g.fill();
-    g.beginPath(); g.arc(60, H - 80, 260, 0, 7); g.fill();
-    const logo = await loadImg("stepup_logo.png");
-    g.fillStyle = "#fff"; rr(g, 60, 70, 270, 210, 28); g.fill();
-    if (logo) { const s = Math.min(230 / logo.width, 175 / logo.height); g.drawImage(logo, 60 + (270 - logo.width * s) / 2, 70 + (210 - logo.height * s) / 2, logo.width * s, logo.height * s); }
-    g.textBaseline = "alphabetic";
-    g.fillStyle = "#fff"; g.font = `900 112px ${F}`; g.fillText("HUMAN", 370, 175);
-    g.fillStyle = "#F9B735"; g.fillText("BINGO", 370, 285);
-    const done = cells.filter((c) => c.free || S.filled[c.id]).length, nb = completedLines().length;
-    g.fillStyle = "#fff"; g.font = `800 50px ${F}`;
-    g.fillText(wrap(g, S.name + (S.school ? " · " + S.school : ""), 960, 1)[0], 60, 385);
-    g.fillStyle = "#9CC3FF"; g.font = `600 36px ${F}`;
-    g.fillText(`Kartu ${S.type} · ${done}/16 kotak${nb ? ` · ${nb} BINGO 🎉` : ""}`, 60, 440);
-    const gap = 18, x0 = 60, y0 = 490, sz = (W - 120 - gap * 3) / 4;
-    const win = new Set(completedLines().flat());
+    const g = cv.getContext("2d"), { SANS, SERIF, MONO } = FONTS;
+    const d = new Date(), dd = String(d.getDate()).padStart(2, "0"), mm = String(d.getMonth() + 1).padStart(2, "0");
+    g.fillStyle = "#0E0E0E"; g.fillRect(0, 0, W, H);
+    const cw = W / 4, ch = H / 4, gap = 4;
+    const imgs = await Promise.all(cells.map((c) => (S.filled[c.id] && S.filled[c.id].photo) ? loadImg(S.filled[c.id].photo) : null));
     for (let i = 0; i < cells.length; i++) {
-      const c = cells[i], f = S.filled[c.id], x = x0 + (i % 4) * (sz + gap), y = y0 + Math.floor(i / 4) * (sz + gap);
-      g.save(); rr(g, x, y, sz, sz, 26); g.clip();
-      if (f && f.photo) {
-        const im = await loadImg(f.photo);
-        if (im) { const s = Math.max(sz / im.width, sz / im.height); g.drawImage(im, x + (sz - im.width * s) / 2, y + (sz - im.height * s) / 2, im.width * s, im.height * s); }
-        const gr = g.createLinearGradient(0, y + sz * .35, 0, y + sz); gr.addColorStop(0, "rgba(11,42,99,0)"); gr.addColorStop(1, "rgba(11,42,99,.92)");
-        g.fillStyle = gr; g.fillRect(x, y, sz, sz);
-        g.fillStyle = "#fff"; g.font = `800 30px ${F}`; g.fillText(wrap(g, f.friend, sz - 28, 1)[0], x + 14, y + sz - 18);
-        g.fillStyle = "rgba(255,255,255,.85)"; g.font = `600 20px ${F}`;
-        wrap(g, c.misi, sz - 28, 2).forEach((l, k) => g.fillText(l, x + 14, y + sz - 84 + k * 24));
+      const x = (i % 4) * cw + gap / 2, y = Math.floor(i / 4) * ch + gap / 2, w = cw - gap, h = ch - gap, im = imgs[i];
+      if (im) {
+        g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+        const sc = Math.max(w / im.width, h / im.height);
+        g.drawImage(im, x + (w - im.width * sc) / 2, y + (h - im.height * sc) / 2, im.width * sc, im.height * sc);
+        g.restore();
       } else {
-        g.fillStyle = c.free ? "#F9B735" : "#1A3B7E"; g.fillRect(x, y, sz, sz);
-        g.fillStyle = c.free ? "#0B2A63" : "#9CC3FF"; g.font = `700 25px ${F}`;
-        const ls = wrap(g, c.misi, sz - 32, 5);
-        ls.forEach((l, k) => g.fillText(l, x + 16, y + 44 + k * 31));
+        g.fillStyle = "#1D1C1A"; g.fillRect(x, y, w, h);
+        g.fillStyle = "#6F6B63"; g.font = `500 21px ${MONO}`;
+        const ls = wrap(g, cells[i].misi.toLowerCase(), w - 36, 6);
+        ls.forEach((l, k) => g.fillText(l, x + 18, y + h / 2 - (ls.length * 27) / 2 + 20 + k * 27));
       }
-      g.restore();
-      if (win.has(i)) { g.strokeStyle = "#F9B735"; g.lineWidth = 9; rr(g, x + 4, y + 4, sz - 8, sz - 8, 22); g.stroke(); }
     }
-    const fy = y0 + 4 * sz + 3 * gap + 110;
-    g.fillStyle = "#F9B735"; g.font = `900 54px ${F}`; g.fillText("Bagikan keseruannya!", 60, fy);
-    g.fillStyle = "#fff"; g.font = `700 38px ${F}`; g.fillText("@stepup.scholarship   @ruangpeduli_org", 60, fy + 70);
-    g.fillStyle = "#9CC3FF"; g.font = `600 30px ${F}`;
-    g.fillText("StepUp Scholarship 2027 · Onboarding " + new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }), 60, fy + 125);
-    const url = cv.toDataURL("image/jpeg", 0.88);
-    shareBlob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.88));
-    return url;
+    filmGrade(g, W, H);
+    const top = g.createLinearGradient(0, 0, 0, 700);
+    top.addColorStop(0, "rgba(8,8,8,.78)"); top.addColorStop(0.55, "rgba(8,8,8,.42)"); top.addColorStop(1, "rgba(8,8,8,0)");
+    g.fillStyle = top; g.fillRect(0, 0, W, 700);
+    const bot = g.createLinearGradient(0, H - 320, 0, H);
+    bot.addColorStop(0, "rgba(8,8,8,0)"); bot.addColorStop(1, "rgba(8,8,8,.75)");
+    g.fillStyle = bot; g.fillRect(0, H - 320, W, 320);
+    // logo sticker
+    const logo = await loadImg("stepup_logo.png");
+    g.save(); g.translate(60 + 112, 70 + 84); g.rotate(-0.05);
+    g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 20; g.shadowOffsetY = 6;
+    g.fillStyle = "#fff"; rr(g, -112, -84, 224, 168, 24); g.fill(); g.shadowColor = "transparent";
+    if (logo) { const s2 = Math.min(184 / logo.width, 128 / logo.height); g.drawImage(logo, -logo.width * s2 / 2, -logo.height * s2 / 2, logo.width * s2, logo.height * s2); }
+    g.restore();
+    g.fillStyle = "#F3EFE6"; g.font = `600 25px ${MONO}`; g.textAlign = "right";
+    g.fillText("STEPUP SCHOLARSHIP 2027", W - 60, 120);
+    g.fillStyle = "#FF8A3D"; g.fillText(`ROLL ${cardCode()} · ${dd}.${mm}.${d.getFullYear()}`, W - 60, 162);
+    g.textAlign = "left";
+    g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 14;
+    g.fillStyle = "#FFFFFF"; g.font = `italic 400 84px ${SERIF}`; g.fillText("i am part of", 58, 322);
+    let hs = 205; g.font = `900 ${hs}px ${SANS}`;
+    while (g.measureText("#StepUp").width > W - 160 && hs > 120) { hs -= 6; g.font = `900 ${hs}px ${SANS}`; }
+    g.fillText("#StepUp", 52, 322 + hs * 0.86);
+    g.shadowBlur = 0; g.shadowColor = "transparent";
+    spark(g, 52 + g.measureText("#StepUp").width + 20, 322 + hs * 0.16, 26);
+    g.fillStyle = "#FFFFFF"; g.font = `700 27px ${MONO}`;
+    g.fillText(wrap(g, `${S.name}${S.school ? " · " + S.school : ""}`.toUpperCase(), W - 120, 1)[0], 60, H - 104);
+    g.fillStyle = "#D8D2C6"; g.font = `600 23px ${MONO}`;
+    g.fillText("@stepup.scholarship · @ruangpeduli_org", 60, H - 58);
+    addGrain(g, W, H, 20);
+    return finish(cv);
+  }
+  const makeCard = (style) => (style === "kolase" ? makeCollage() : makeRoll());
+  // Style 1: analog "contact sheet" look (paper + grain, film strip, date stamps, marker strokes)
+  async function makeRoll() {
+    const W = 1080, H = 1920, cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const g = cv.getContext("2d");
+    const SANS = '-apple-system, "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif';
+    const SERIF = 'Georgia, "Times New Roman", "Noto Serif", serif';
+    const MONO = '"SF Mono", ui-monospace, Menlo, "Roboto Mono", "Courier New", monospace';
+    const INK = "#141414", PAPER = "#ECE9E1", FILM = "#161616", STAMP = "#FF6A1A", MARK = "#E8352B";
+    const rnd = rng((S.seed || 7) + 99);
+    const done = cells.filter((c) => c.free || S.filled[c.id]).length, nb = completedLines().length;
+    const win = new Set(completedLines().flat());
+    const d = new Date(), dd = String(d.getDate()).padStart(2, "0"), mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yy = String(d.getFullYear()).slice(2), stampTxt = `'${yy} ${mm} ${dd}`;
+
+    // paper
+    g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+    // header
+    g.fillStyle = INK; g.textBaseline = "alphabetic";
+    g.font = `500 26px ${MONO}`;
+    g.fillText("STEPUP SCHOLARSHIP 2027", 60, 96);
+    g.textAlign = "right"; g.fillText(`ROLL ${cardCode()} · ${dd}.${mm}.${d.getFullYear()}`, W - 60, 96); g.textAlign = "left";
+    g.fillRect(60, 116, W - 120, 3);
+    g.font = `italic 400 104px ${SERIF}`; g.fillText("i am part of", 56, 270);
+    let hs = 250; g.font = `900 ${hs}px ${SANS}`;
+    while (g.measureText("#StepUp").width > W - 130 && hs > 120) { hs -= 6; g.font = `900 ${hs}px ${SANS}`; }
+    g.fillStyle = "#0B2A63"; g.fillText("#StepUp", 50, 270 + hs * 0.86);
+    const hw = g.measureText("#StepUp").width;
+    // little gold spark like the logo's star
+    const sx = 50 + hw + 22, sy = 270 + hs * 0.16, sr = 30;
+    g.fillStyle = "#F9B735"; g.beginPath();
+    for (let k = 0; k < 8; k++) { const a = (Math.PI / 4) * k - Math.PI / 2, r0 = k % 2 ? sr * 0.28 : sr; g.lineTo(sx + Math.cos(a) * r0, sy + Math.sin(a) * r0); }
+    g.closePath(); g.fill();
+
+    // film contact sheet
+    const sheetX = 50, sheetY = 530, sheetW = W - 100, pad = 38, gap = 16, band = 46;
+    const cw = (sheetW - pad * 2 - gap * 3) / 4, capH = 40, rowH = cw + capH;
+    const sheetH = band * 2 + rowH * 4 + 6;
+    g.save(); g.translate(W / 2, sheetY + sheetH / 2); g.rotate(-0.006); g.translate(-W / 2, -(sheetY + sheetH / 2));
+    g.fillStyle = FILM; g.fillRect(sheetX, sheetY, sheetW, sheetH);
+    g.fillStyle = "#3A3A36";
+    for (let x = sheetX + 18; x < sheetX + sheetW - 30; x += 38) {
+      rr(g, x, sheetY + 14, 22, 18, 4); g.fill();
+      rr(g, x, sheetY + sheetH - 32, 22, 18, 4); g.fill();
+    }
+    const imgs = await Promise.all(cells.map((c) => (S.filled[c.id] && S.filled[c.id].photo) ? loadImg(S.filled[c.id].photo) : null));
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i], f = S.filled[c.id], im = imgs[i];
+      const x = sheetX + pad + (i % 4) * (cw + gap), y = sheetY + band + Math.floor(i / 4) * rowH + 6;
+      if (im) {
+        g.save(); g.beginPath(); g.rect(x, y, cw, cw); g.clip();
+        const sc = Math.max(cw / im.width, cw / im.height);
+        if ("filter" in g) g.filter = "contrast(1.08) saturate(0.88) sepia(0.12)";
+        g.drawImage(im, x + (cw - im.width * sc) / 2, y + (cw - im.height * sc) / 2, im.width * sc, im.height * sc);
+        if ("filter" in g) g.filter = "none";
+        const vg = g.createRadialGradient(x + cw / 2, y + cw / 2, cw * 0.3, x + cw / 2, y + cw / 2, cw * 0.75);
+        vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)");
+        g.fillStyle = vg; g.fillRect(x, y, cw, cw);
+        g.restore();
+        g.font = `700 21px ${MONO}`; g.textAlign = "right";
+        g.shadowColor = "rgba(255,106,26,.9)"; g.shadowBlur = 8; g.fillStyle = STAMP;
+        g.fillText(stampTxt, x + cw - 10, y + cw - 12);
+        g.shadowBlur = 0; g.textAlign = "left";
+      } else {
+        g.fillStyle = "#222220"; g.fillRect(x, y, cw, cw);
+        g.fillStyle = "#8F8B81"; g.font = `500 19px ${MONO}`;
+        wrap(g, c.misi.toLowerCase(), cw - 28, 5).forEach((l, k) => g.fillText(l, x + 14, y + 36 + k * 25));
+      }
+      g.font = `700 19px ${MONO}`; g.fillStyle = STAMP;
+      const num = String(i + 1).padStart(2, "0") + "A";
+      g.fillText(num, x, y + cw + 30);
+      g.fillStyle = "#D9D6CD"; g.font = `600 19px ${MONO}`;
+      const who = f ? f.friend.toUpperCase() : "—";
+      g.fillText(wrap(g, who, cw - 52, 1)[0], x + 52, y + cw + 30);
+    }
+    // grease-pencil stroke around each completed BINGO line
+    const center = (i) => [sheetX + pad + (i % 4) * (cw + gap) + cw / 2, sheetY + band + Math.floor(i / 4) * rowH + 6 + cw / 2];
+    const capsule = (i0, i1) => {
+      const [x0, y0] = center(i0), [x1, y1] = center(i1);
+      const ang = Math.atan2(y1 - y0, x1 - x0), len = Math.hypot(x1 - x0, y1 - y0), r = cw / 2 + 9;
+      g.save(); g.translate((x0 + x1) / 2, (y0 + y1) / 2); g.rotate(ang + (rnd() - 0.5) * 0.02);
+      g.strokeStyle = MARK; g.lineCap = "round"; g.lineJoin = "round";
+      for (let pass = 0; pass < 2; pass++) {
+        g.lineWidth = pass ? 3.5 : 7; g.globalAlpha = pass ? 0.5 : 0.9;
+        const j = () => (rnd() - 0.5) * 7;
+        rr(g, -len / 2 - r + j(), -r + j(), len + 2 * r + j(), 2 * r + j(), r); g.stroke();
+      }
+      g.restore(); g.globalAlpha = 1;
+    };
+    const full = done === 16;
+    if (!full) for (const l of completedLines()) capsule(l[0], l[l.length - 1]);
+    if (!full && nb) { // handwritten note next to the headline
+      g.save(); g.translate(W - 64, 238); g.rotate(-0.07);
+      g.fillStyle = MARK; g.font = `italic 700 66px ${SERIF}`; g.textAlign = "right";
+      g.fillText(nb > 1 ? `bingo x${nb}!` : "bingo!", 0, 0); g.restore(); g.textAlign = "left";
+    }
+    g.restore();
+    if (full) { // rubber stamp
+      g.save(); g.translate(W - 290, sheetY + sheetH - 150); g.rotate(-0.2);
+      g.strokeStyle = MARK; g.fillStyle = MARK; g.globalAlpha = 0.88; g.lineWidth = 7;
+      rr(g, -210, -62, 420, 124, 14); g.stroke(); rr(g, -198, -50, 396, 100, 10); g.lineWidth = 3; g.stroke();
+      g.font = `900 64px ${SANS}`; g.textAlign = "center"; g.fillText("FULL HOUSE", 0, 22);
+      g.restore(); g.globalAlpha = 1; g.textAlign = "left";
+    }
+
+    // zine-style info block
+    const fy = sheetY + sheetH + 72;
+    const rows = [["NAMA", S.name], ["DARI", S.school || "—"], ["BINGO", nb ? `${nb}X` : "—"]];
+    rows.forEach(([k, v], i) => {
+      const y = fy + i * 46;
+      g.fillStyle = "#8A867C"; g.font = `600 24px ${MONO}`; g.fillText(k, 60, y);
+      g.fillStyle = INK; g.font = `700 26px ${MONO}`; g.fillText(wrap(g, String(v).toUpperCase(), 520, 1)[0], 220, y);
+    });
+    // logo sticker
+    const logo = await loadImg("stepup_logo.png");
+    g.save(); g.translate(W - 175, fy + 34); g.rotate(0.09);
+    g.shadowColor = "rgba(0,0,0,.18)"; g.shadowBlur = 18; g.shadowOffsetY = 6;
+    g.fillStyle = "#fff"; rr(g, -110, -88, 220, 176, 24); g.fill(); g.shadowColor = "transparent";
+    if (logo) { const sc = Math.min(180 / logo.width, 132 / logo.height); g.drawImage(logo, -logo.width * sc / 2, -logo.height * sc / 2, logo.width * sc, logo.height * sc); }
+    g.restore();
+    g.fillStyle = "#8A867C"; g.font = `600 23px ${MONO}`;
+    g.fillText("@stepup.scholarship  ·  @ruangpeduli_org", 60, H - 38);
+
+    addGrain(g, W, H, 22);
+    return finish(cv);
+  }
+  let shareStyle = "roll";
+  try { shareStyle = localStorage.getItem(KEY + "-style") === "kolase" ? "kolase" : "roll"; } catch {}
+  const paintSeg = () => [...$("shSeg").children].forEach((b) => b.classList.toggle("on", b.dataset.s === shareStyle));
+  async function renderShare() {
+    paintSeg(); $("shImg").classList.add("busy"); $("shGo").disabled = true;
+    try { $("shImg").src = await makeCard(shareStyle); }
+    catch (e) { toast("Gagal bikin foto kartu. Coba lagi ya."); }
+    $("shImg").classList.remove("busy"); $("shGo").disabled = false;
   }
   async function openShare() {
     $("gShare").textContent = "Lagi bikin fotonya...";
-    try {
-      $("shImg").src = await makeCard();
-      $("shareM").classList.remove("hidden"); document.body.classList.add("lock");
-    } catch (e) { toast("Gagal bikin foto kartu. Coba lagi ya."); }
+    $("shareM").classList.remove("hidden"); document.body.classList.add("lock");
+    await renderShare();
     $("gShare").textContent = "📸 Simpan kartu jadi foto";
   }
+  $("shSeg").onclick = (e) => {
+    const b = e.target.closest("button"); if (!b || b.dataset.s === shareStyle) return;
+    shareStyle = b.dataset.s; try { localStorage.setItem(KEY + "-style", shareStyle); } catch {}
+    SND.play("tap"); renderShare();
+  };
   function download() {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(shareBlob); a.download = "human-bingo-stepup.jpg";
+    a.href = URL.createObjectURL(shareBlob); a.download = `stepup-bingo-${shareStyle}.jpg`;
     document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
   }
@@ -583,7 +841,7 @@
   $("shareM").onclick = (e) => { if (e.target === $("shareM")) $("shClose").onclick(); };
   $("shGo").onclick = async () => {
     if (!shareBlob) return;
-    const file = typeof File === "function" ? new File([shareBlob], "human-bingo-stepup.jpg", { type: "image/jpeg" }) : null;
+    const file = typeof File === "function" ? new File([shareBlob], `stepup-bingo-${shareStyle}.jpg`, { type: "image/jpeg" }) : null;
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: "Human Bingo StepUp" }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
@@ -597,7 +855,7 @@
   catch { setTimeout(() => toast("Browser ini nggak bisa nyimpen kartu. Jangan tutup tab ini ya!"), 500); }
   S = load();
   if (S && S.name && S.filled) startGame(); else showJoin();
-  window.__bingo = { get state() { return S; }, get cells() { return cells; }, saveCell, LINES, makeCard };
+  window.__bingo = { get state() { return S; }, get cells() { return cells; }, saveCell, LINES, makeCard, makeRoll, makeCollage, SND, cardCode: () => cardCode() };
 })();
 </script>
 </body>

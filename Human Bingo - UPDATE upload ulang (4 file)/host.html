@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human Bingo · Layar Panitia</title>
+<style>
+  :root { --navy:#0B2A63; --navy2:#1A3B7E; --blue:#3482F7; --sky:#5DAEF8; --sky-lt:#CFE3FD; --gold:#F9B735; --lav:#ECF1FF; --grey:#6B7A99; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Segoe UI", system-ui, Arial, sans-serif; background: var(--lav); color: var(--navy); overflow: hidden; }
+  .wrap { height: 100vh; display: grid; grid-template-columns: minmax(380px, 36%) 1fr; gap: 3vh; padding: 4vh 3.5vw; }
+  .left { background: var(--navy); border-radius: 26px; color: #fff; padding: 4vh 2.6vw; display: flex; flex-direction: column;
+    position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(11,42,99,.25); }
+  .left::before, .left::after { content: ""; position: absolute; height: 2.2vh; border-radius: 4px; transform: skewX(-25deg); background: var(--sky); }
+  .left::before { width: 9vw; right: 3vw; top: 5.2vh; opacity: .45; }
+  .left::after { width: 7vw; right: 1.2vw; top: 2.4vh; opacity: .75; }
+  .pill { align-self: flex-start; background: var(--gold); color: var(--navy); font-weight: 800; font-size: 1.7vh; letter-spacing: .5px; padding: .8vh 1.6vw; border-radius: 99px; }
+  .title { font-weight: 900; font-size: 8.4vh; line-height: .95; margin: 2.4vh 0 1.4vh; }
+  .title span { color: var(--gold); }
+  .sub { color: #D6E4FF; font-size: 2.3vh; margin: 0 0 2.4vh; line-height: 1.35; }
+  .qrcard { background: #fff; border-radius: 22px; padding: 1.6vh; align-self: center; width: min(100%, 44vh); aspect-ratio: 1; }
+  .qrcard svg { width: 100%; height: 100%; display: block; }
+  .scan { text-align: center; font-weight: 800; font-size: 2.6vh; margin-top: 1.8vh; }
+  .url { text-align: center; color: var(--sky); font-size: 1.8vh; margin-top: .6vh; word-break: break-all; cursor: pointer; }
+  .url:hover { text-decoration: underline; }
+  .right { display: flex; flex-direction: column; gap: 2.6vh; min-width: 0; }
+  .head { display: flex; align-items: center; justify-content: space-between; }
+  .head h1 { margin: 0; font-size: 5vh; font-weight: 900; }
+  .head img { height: 8.5vh; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; align-items: end; }
+  .step { background: #fff; border-radius: 18px; padding: 4.6vh 1vw 2.4vh; text-align: center; position: relative; box-shadow: 0 4px 16px rgba(11,42,99,.08); }
+  .step:nth-child(1) { min-height: 23vh; } .step:nth-child(2) { min-height: 26vh; } .step:nth-child(3) { min-height: 29vh; } .step:nth-child(4) { min-height: 32vh; }
+  .step .n { position: absolute; top: -3vh; left: 50%; transform: translateX(-50%); width: 6vh; height: 6vh; border-radius: 50%; background: var(--blue);
+    color: #fff; font-weight: 900; font-size: 2.8vh; display: grid; place-items: center; border: .45vh solid #fff; }
+  .step:nth-child(4) .n { background: var(--gold); color: var(--navy); }
+  .step h3 { margin: 0 0 1vh; font-size: 2.5vh; }
+  .step p { margin: 0; font-size: 2.1vh; color: #33466E; line-height: 1.35; }
+  .bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.4vw; flex: 1; min-height: 0; }
+  .timer { background: #fff; border-radius: 18px; padding: 2.4vh 2vw; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 4px 16px rgba(11,42,99,.08); }
+  .timer .lbl { font-weight: 800; font-size: 2.2vh; color: var(--grey); }
+  .timer .t { font-size: 13vh; font-weight: 900; line-height: 1; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+  .timer.end .t { color: #E5484D; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .ctrl { display: flex; gap: .8vw; margin-top: 1.4vh; flex-wrap: wrap; }
+  .ctrl button { border: 0; border-radius: 12px; padding: 1.2vh 1.4vw; font: inherit; font-weight: 800; font-size: 1.9vh; cursor: pointer; background: var(--lav); color: var(--navy); }
+  .ctrl button.main { background: var(--gold); }
+  .prize { background: var(--navy); color: #fff; border-radius: 18px; padding: 2.6vh 2vw; display: flex; flex-direction: column; justify-content: center; gap: 1.6vh; }
+  .prize h3 { margin: 0; color: var(--gold); font-size: 2.6vh; }
+  .prize b { display: block; font-size: 2.4vh; }
+  .prize span { color: #D6E4FF; font-size: 2vh; }
+  .keys { font-size: 1.5vh; color: var(--grey); }
+  .linkbox { display: none; margin-top: 1.4vh; }
+  .linkbox input { width: 100%; padding: 1vh; border-radius: 10px; border: 0; font: inherit; font-size: 1.8vh; }
+  .flash { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(11,42,99,.88); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; z-index: 10; color: #fff; text-align: center; }
+  .flash .big { font-size: 22vh; font-weight: 900; color: var(--gold); line-height: 1; animation: pop .6s cubic-bezier(.2,1.6,.4,1); }
+  .flash .sm { font-size: 4vh; font-weight: 800; margin-top: 2vh; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+  .ctrl button.bell { background: var(--navy); color: #fff; }
+  .warn { background: var(--gold); color: var(--navy); border-radius: 12px; padding: 1vh 1vw; font-size: 1.7vh; font-weight: 700; margin-top: 1.2vh; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="left">
+    <span class="pill">ICE BREAKING</span>
+    <div class="title">HUMAN <span>BINGO</span></div>
+    <p class="sub">Kenalan sama teman-teman barumu. Siapa cepat, dia BINGO!</p>
+    <div class="qrcard" id="qr"></div>
+    <div class="scan">📱 Scan pakai kamera HP</div>
+    <div class="url" id="url" title="Klik buat ganti link"></div>
+    <div class="linkbox" id="linkbox"><input id="linkInput" placeholder="tempel link game di sini lalu tekan Enter"></div>
+    <div class="warn hidden" id="warn" style="display:none"></div>
+  </section>
+
+  <section class="right">
+    <div class="head"><h1>Cara main</h1><img src="stepup_logo.png" alt="StepUp"></div>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Scan & isi nama</h3><p>Kartu bingo langsung muncul di HP kamu</p></div>
+      <div class="step"><div class="n">2</div><h3>Cari & tanya</h3><p>Temukan teman yang cocok, tanya 1 hal lagi</p></div>
+      <div class="step"><div class="n">3</div><h3>Foto bareng</h3><p>Foto + tulis namanya. 1 orang = 1 kotak</p></div>
+      <div class="step"><div class="n">4</div><h3>BINGO!</h3><p>4 kotak sebaris? Tunjukin HP-mu ke kakak panitia</p></div>
+    </div>
+    <div class="bottom">
+      <div class="timer" id="timer">
+        <div class="lbl">WAKTU MAIN</div>
+        <div class="t" id="time">10:00</div>
+        <div class="ctrl">
+          <button class="main" id="bStart">▶ Mulai</button>
+          <button id="bPlus">+1 menit</button>
+          <button id="bMinus">−1 menit</button>
+          <button id="bReset">↺ Reset</button>
+          <button id="bFull">⛶ Layar penuh</button>
+          <button class="bell" id="bBell">🔔 BINGO!</button>
+          <button id="bSound">🔊 Suara ON</button>
+        </div>
+        <div class="keys">Spasi = mulai/jeda · R = reset · F = layar penuh · B = bunyi BINGO · M = suara on/off</div>
+      </div>
+      <div class="prize">
+        <h3>🏆 Target</h3>
+        <div><b>BINGO</b><span>4 kotak sebaris · 3 pertama dapat hadiah</span></div>
+        <div><b>FULL HOUSE</b><span>semua 16 kotak terisi</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="flash" id="flash" style="display:none"><div class="big" id="flashBig">BINGO!</div><div class="sm" id="flashSm">Kita punya pemenang! 🎉</div></div>
+<script src="qr.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+
+  // ---------- QR link ----------
+  function defaultLink() {
+    const u = new URL("./", location.href);
+    return u.href;
+  }
+  let link = params.get("url") || localStorage.getItem("bingo-host-link") || defaultLink();
+  if (location.protocol !== "file:" && !params.get("url") && localStorage.getItem("bingo-host-link") &&
+      !localStorage.getItem("bingo-host-link").startsWith(location.origin)) link = defaultLink();
+  function draw() {
+    $("qr").innerHTML = QR.svg(link, { px: 10, margin: 2, dark: "#0B2A63" });
+    $("url").textContent = link.replace(/^https?:\/\//, "");
+    const w = $("warn");
+    if (/^file:/.test(link) || /localhost|127\.0\.0\.1/.test(link)) {
+      w.style.display = "block";
+      w.textContent = "Link ini cuma bisa dibuka di laptop ini. Klik link di atas, lalu tempel link online game-nya.";
+    } else w.style.display = "none";
+  }
+  $("url").onclick = () => { $("linkbox").style.display = "block"; $("linkInput").value = link; $("linkInput").focus(); $("linkInput").select(); };
+  $("linkInput").onkeydown = (e) => {
+    if (e.key === "Enter") { link = $("linkInput").value.trim() || defaultLink(); localStorage.setItem("bingo-host-link", link); $("linkbox").style.display = "none"; draw(); }
+    if (e.key === "Escape") $("linkbox").style.display = "none";
+  };
+  draw();
+
+  // ---------- sound ----------
+  const SND = (() => {
+    let ctx = null, on = localStorage.getItem("bingo-host-sound") !== "off";
+    function ac() {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!ctx) { try { ctx = new C(); } catch { return null; } }
+      if (ctx.state === "suspended" && ctx.resume) ctx.resume();
+      return ctx;
+    }
+    function tone(f, at, dur, type, vol, slideTo) {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.2, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+    }
+    const FX = {
+      start: () => [523, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.3, "triangle", 0.25)),
+      tick: (hi) => tone(hi ? 1568 : 1046, 0, hi ? 0.16 : 0.07, "square", hi ? 0.12 : 0.06),
+      end: () => { tone(392, 0, 0.42, "square", 0.18); tone(311, 0.45, 0.8, "square", 0.18);
+        [784, 988, 1175].forEach((f) => tone(f, 1.4, 1.2, "sine", 0.1)); },
+      bingo: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, 0.24, "triangle", 0.3));
+        [1047, 1319, 1568].forEach((f) => tone(f, 0.42, 1.1, "sine", 0.16)); tone(2093, 0.42, 0.6, "triangle", 0.08); },
+    };
+    return {
+      play(n, arg) { if (!on) return; try { FX[n](arg); } catch {} },
+      toggle() { on = !on; localStorage.setItem("bingo-host-sound", on ? "on" : "off"); if (on) FX.tick(true); return on; },
+      get on() { return on; }, get state() { return ctx ? ctx.state : "none"; },
+    };
+  })();
+  const paintSound = () => { $("bSound").textContent = SND.on ? "🔊 Suara ON" : "🔇 Suara OFF"; };
+  $("bSound").onclick = () => { SND.toggle(); paintSound(); };
+  paintSound();
+  function bell() {
+    SND.play("bingo");
+    const f = $("flash"); f.style.display = "flex";
+    $("flashBig").style.animation = "none"; void $("flashBig").offsetWidth; $("flashBig").style.animation = "";
+    clearTimeout(bell._t); bell._t = setTimeout(() => (f.style.display = "none"), 2600);
+  }
+  $("bBell").onclick = bell;
+  $("flash").onclick = () => ($("flash").style.display = "none");
+
+  // ---------- timer ----------
+  let total = (parseInt(params.get("menit")) || 10) * 60, left = total, running = false, last = 0, lastSec = null;
+  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  function paint() { $("time").textContent = fmt(Math.max(0, Math.ceil(left))); $("timer").classList.toggle("end", left <= 0); $("bStart").textContent = running ? "⏸ Jeda" : left <= 0 ? "▶ Mulai" : "▶ Mulai"; }
+  function tick(now) {
+    if (!running) return;
+    left -= (now - last) / 1000; last = now;
+    const sec = Math.ceil(left);
+    if (sec !== lastSec) { lastSec = sec; if (sec > 0 && sec <= 10) SND.play("tick", sec <= 3); }
+    if (left <= 0) { left = 0; running = false; paint(); $("time").textContent = "WAKTU HABIS"; $("time").style.fontSize = "8vh"; SND.play("end"); return; }
+    paint(); requestAnimationFrame(tick);
+  }
+  function toggle() { if (left <= 0) reset(); running = !running; if (running) { last = performance.now(); lastSec = Math.ceil(left); SND.play("start"); requestAnimationFrame(tick); } paint(); }
+  function reset() { running = false; left = total; $("time").style.fontSize = ""; paint(); }
+  function adjust(d) { total = Math.max(60, total + d); left = Math.max(0, left + d); if (!running) left = Math.min(left, total); $("time").style.fontSize = ""; paint(); }
+  $("bStart").onclick = toggle; $("bReset").onclick = reset; $("bPlus").onclick = () => adjust(60); $("bMinus").onclick = () => adjust(-60);
+  const full = () => {
+    const d = document, el = d.documentElement;
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+  };
+  $("bFull").onclick = full;
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.code === "Space") { e.preventDefault(); toggle(); }
+    if (e.key === "r" || e.key === "R") reset();
+    if (e.key === "f" || e.key === "F") full();
+    if (e.key === "b" || e.key === "B") bell();
+    if (e.key === "m" || e.key === "M") { SND.toggle(); paintSound(); }
+    if (e.key === "Escape") $("flash").style.display = "none";
+  });
+  paint();
+  window.__host = { SND, setLeft: (s) => { left = s; paint(); } };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2A63">
+<title>Human Bingo · StepUp</title>
+<style>
+  :root {
+    --navy: #0B2A63; --navy2: #1A3B7E; --blue: #3482F7; --sky: #5DAEF8; --sky-lt: #CFE3FD;
+    --gold: #F9B735; --lav: #ECF1FF; --grey: #6B7A99; --white: #fff; --red: #E5484D;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--lav); color: var(--navy); overscroll-behavior: none;
+  }
+  .hidden { display: none !important; }
+  button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; padding: 0; -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+  input { font: inherit; }
+  .inp { -webkit-appearance: none; appearance: none; }
+
+  /* ---------- join screen ---------- */
+  #join { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  .hero {
+    background: var(--navy); color: #fff; padding: 28px 22px 34px; border-radius: 0 0 28px 28px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before, .hero::after {
+    content: ""; position: absolute; height: 12px; border-radius: 3px; transform: skewX(-25deg);
+    background: var(--sky); opacity: .55;
+  }
+  .hero::before { width: 90px; right: 26px; top: 30px; }
+  .hero::after { width: 70px; right: 6px; top: 12px; opacity: .8; }
+  .pill { display: inline-block; background: var(--gold); color: var(--navy); font-weight: 800;
+    font-size: 12px; letter-spacing: .5px; padding: 6px 14px; border-radius: 99px; }
+  .title { font-weight: 900; font-size: 46px; line-height: .95; margin: 16px 0 10px; letter-spacing: -.5px; }
+  .title span { color: var(--gold); }
+  .sparkle { display: inline-block; width: 26px; height: 26px; margin-left: 6px; vertical-align: top;
+    background: var(--gold); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+  .hero p { margin: 0; color: #D6E4FF; font-size: 15px; line-height: 1.45; }
+  .join-body { padding: 22px; flex: 1; display: flex; flex-direction: column; gap: 14px; }
+  .logo-row { display: flex; justify-content: center; }
+  .logo-row img { height: 64px; }
+  label.f { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .inp { width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--sky-lt);
+    background: #fff; font-size: 16px; color: var(--navy); outline: none; }
+  .inp:focus { border-color: var(--blue); }
+  .btn { display: block; width: 100%; padding: 15px; border-radius: 14px; font-weight: 800; font-size: 17px; }
+  .btn-gold { background: var(--gold); color: var(--navy); box-shadow: 0 4px 0 #D99A1E; }
+  .btn-gold:active { transform: translateY(2px); box-shadow: 0 2px 0 #D99A1E; }
+  .btn-blue { background: var(--blue); color: #fff; box-shadow: 0 4px 0 #1F63CC; }
+  .btn-ghost { background: transparent; color: var(--grey); font-weight: 700; }
+  .rules { background: #fff; border-radius: var(--radius); padding: 14px 16px; box-shadow: 0 2px 10px rgba(11,42,99,.06); }
+  .rules h3 { margin: 0 0 8px; font-size: 15px; }
+  .rules ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; color: #33466E; }
+  .err { color: var(--red); font-size: 13px; font-weight: 600; min-height: 18px; }
+
+  /* ---------- game screen ---------- */
+  #game { padding: 14px 12px 28px; max-width: 520px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .topbar > * { flex-shrink: 0; }
+  .topbar img { height: 40px; }
+  .topbar .t { font-weight: 900; font-size: 18px; flex: 1 1 auto; flex-shrink: 1; min-width: 0; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .t small { display: block; font-size: 12px; font-weight: 600; color: var(--grey); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+  .badge { background: var(--gold); color: var(--navy); font-weight: 900; border-radius: 99px;
+    padding: 6px 12px; font-size: 13px; white-space: nowrap; }
+  .menu-btn { background: #fff; color: var(--navy); width: 38px; height: 38px; border-radius: 12px;
+    font-size: 20px; font-weight: 900; line-height: 1; box-shadow: 0 2px 8px rgba(11,42,99,.08); }
+  .status { display: flex; justify-content: space-between; align-items: center; margin: 14px 2px 8px; font-size: 14px; font-weight: 700; }
+  .status .b { color: var(--blue); }
+  .bar { height: 10px; background: #fff; border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--blue), var(--sky)); border-radius: 99px; transition: width .4s; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .cell {
+    position: relative; aspect-ratio: 1 / 1.22; border-radius: 13px; background: #fff; border: 2px solid var(--sky-lt);
+    padding: 7px 6px 20px; text-align: left; color: var(--navy); font-weight: 700; font-size: clamp(9.5px, 2.95vw, 12.5px); line-height: 1.2;
+    overflow-wrap: anywhere; word-break: break-word; -webkit-hyphens: auto; hyphens: auto;
+    overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 2px 6px rgba(11,42,99,.06); transition: transform .12s;
+  }
+  .cell:active { transform: scale(.96); }
+  @supports not (aspect-ratio: 1 / 1) { .cell { height: 27vw; max-height: 150px; } }
+  body.lock { overflow: hidden; }
+  @media (max-width: 360px) {
+    #game { padding: 12px 8px 24px; }
+    .topbar img { height: 32px; }
+    .topbar .t { font-size: 15px; }
+    .badge { padding: 5px 9px; font-size: 12px; }
+    .menu-btn { width: 34px; height: 34px; }
+    .grid { gap: 5px; }
+    .title { font-size: 40px; }
+  }
+  .share-img { width: 100%; border-radius: 14px; display: block; box-shadow: 0 4px 16px rgba(11,42,99,.2); }
+  .share-tip { font-size: 13px; color: var(--grey); text-align: center; margin: 10px 0 4px; line-height: 1.4; }
+  .gallery { display: block; text-align: center; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--blue); position: relative; overflow: hidden; }
+  .gallery input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; font-size: 0; }
+  .cell .plus { position: absolute; right: 5px; bottom: 5px; width: 18px; height: 18px; border-radius: 50%; background: var(--lav);
+    color: var(--blue); font-size: 14px; font-weight: 900; display: grid; place-items: center; }
+  .cell.done { border-color: var(--blue); color: #fff; background-size: cover; background-position: center; }
+  .cell.done::before { content: ""; position: absolute;
+    background: linear-gradient(180deg, rgba(11,42,99,.15) 30%, rgba(11,42,99,.88)); top: 0; right: 0; bottom: 0; left: 0; }
+  .cell.done > span:not(.tick) { position: relative; }
+  .cell > .m { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
+  .cell.done { padding-bottom: 7px; }
+  .cell.done > .m { -webkit-line-clamp: 3; font-size: .92em; opacity: .95; }
+  .cell.done .who { display: block; font-size: 1em; font-weight: 800; padding-right: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell.done .tick { position: absolute; bottom: 5px; right: 5px; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--blue); color: #fff; display: grid; place-items: center; font-size: 12px; }
+  .cell.win { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+  .cell.win .tick { background: var(--gold); color: var(--navy); }
+  .cell.free { background: var(--gold); border-color: var(--gold); justify-content: center; text-align: center; font-weight: 900; }
+  .hint { text-align: center; color: var(--grey); font-size: 13px; margin: 14px 8px 0; line-height: 1.4; }
+
+  /* ---------- bottom sheet ---------- */
+  .scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; cursor: pointer; background: rgba(11,42,99,.55); z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet { background: #fff; width: 100%; max-width: 520px; border-radius: 24px 24px 0 0; padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+    max-height: 92vh; max-height: 92dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; animation: up .22s ease-out; cursor: auto; }
+  @keyframes up { from { transform: translateY(40px); opacity: .4; } }
+  .grab { width: 44px; height: 5px; border-radius: 9px; background: var(--sky-lt); margin: 0 auto 12px; }
+  .sheet .k { font-size: 12px; font-weight: 800; color: var(--blue); letter-spacing: .5px; }
+  .sheet h2 { margin: 4px 0 10px; font-size: 22px; line-height: 1.2; }
+  .ask { background: var(--lav); border-radius: 14px; padding: 12px 14px; font-size: 15px; margin-bottom: 14px; }
+  .ask b { display: block; font-size: 12px; color: var(--blue); margin-bottom: 2px; }
+  .photo-box { position: relative; border: 2px dashed var(--sky); border-radius: 16px; background: var(--lav);
+    min-height: 150px; display: grid; place-items: center; text-align: center; color: var(--blue); font-weight: 800; overflow: hidden; }
+  .photo-box img { width: 100%; max-height: 300px; object-fit: cover; display: block; }
+  .photo-box input { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+  .photo-box .cam { font-size: 34px; display: block; margin-bottom: 4px; }
+  .row2 { display: grid; gap: 12px; margin: 14px 0 6px; }
+  .actions { display: grid; gap: 10px; margin-top: 8px; }
+  .danger { color: var(--red); }
+
+  /* ---------- celebration ---------- */
+  .celebrate { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: var(--navy); color: #fff; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; }
+  .celebrate .big { font-size: 74px; font-weight: 900; color: var(--gold); letter-spacing: 2px; animation: pop .6s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+  .celebrate p { font-size: 17px; line-height: 1.5; color: #D6E4FF; max-width: 340px; }
+  .celebrate .who { font-size: 22px; font-weight: 800; color: #fff; margin-top: 4px; }
+  .celebrate .time { font-size: 13px; color: var(--sky); margin-bottom: 22px; }
+  #confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 41; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--navy); color: #fff;
+    padding: 12px 18px; border-radius: 12px; font-weight: 700; font-size: 14px; z-index: 50; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: 90%; text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- ================= JOIN ================= -->
+<section id="join" class="hidden">
+  <div class="hero">
+    <span class="pill">ICE BREAKING</span>
+    <div class="title">HUMAN<br><span>BINGO</span><i class="sparkle"></i></div>
+    <p>Misi kamu: kenalan sama teman-teman baru. Siapa cepat, dia BINGO!</p>
+  </div>
+  <div class="join-body">
+    <div>
+      <label class="f" for="jName">Nama panggilan kamu</label>
+      <input id="jName" class="inp" maxlength="30" autocomplete="off" placeholder="contoh: Rara">
+    </div>
+    <div>
+      <label class="f" for="jSchool">Asal sekolah</label>
+      <input id="jSchool" class="inp" maxlength="50" autocomplete="off" placeholder="contoh: SMAN 1 Depok">
+    </div>
+    <div class="err" id="jErr"></div>
+    <button class="btn btn-gold" id="jGo">Ambil kartu bingo!</button>
+    <div class="rules">
+      <h3>Cara main</h3>
+      <ol>
+        <li>Tap kotak, cari teman yang cocok sama misinya.</li>
+        <li>Tanya 1 hal lagi (pertanyaannya udah ada di kotak).</li>
+        <li>Foto bareng dia, tulis namanya. 1 orang = 1 kotak.</li>
+        <li>4 kotak sebaris (mendatar, menurun, diagonal)? <b>BINGO!</b></li>
+      </ol>
+    </div>
+    <div class="logo-row"><img src="stepup_logo.png" alt="StepUp"></div>
+  </div>
+</section>
+
+<!-- ================= GAME ================= -->
+<section id="game" class="hidden">
+  <div class="topbar">
+    <img src="stepup_logo.png" alt="StepUp">
+    <div class="t">HUMAN BINGO<small id="gHello"></small></div>
+    <span class="badge" id="gBadge">KARTU A</span>
+    <button class="menu-btn" id="gMenu" aria-label="Menu">⋯</button>
+  </div>
+  <div class="status"><span id="gCount">0/16 kotak</span><span class="b" id="gBingo"></span></div>
+  <div class="bar"><i id="gBar"></i></div>
+  <div class="grid" id="grid"></div>
+  <p class="hint">Tap kotak → tanya temanmu → foto bareng. Kakak panitia juga boleh diajak foto!</p>
+  <button class="btn btn-gold hidden" id="gShare" style="margin-top:14px">📸 Simpan kartu jadi foto</button>
+</section>
+
+<!-- ================= SHEET ================= -->
+<div class="scrim hidden" id="scrim">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+    <div class="grab"></div>
+    <div class="k" id="sKicker">MISI</div>
+    <h2 id="sTitle"></h2>
+    <div class="ask"><b>TANYA DIA:</b><span id="sAsk"></span></div>
+    <div class="row2" style="margin-top:0">
+      <div>
+        <label class="f" for="sName">Nama temanmu</label>
+        <input id="sName" class="inp" maxlength="30" autocomplete="off" placeholder="nama panggilan">
+      </div>
+      <div>
+        <label class="f" for="sAnswer">Jawabannya <span style="color:var(--grey);font-weight:600">(opsional)</span></label>
+        <input id="sAnswer" class="inp" maxlength="80" autocomplete="off">
+      </div>
+    </div>
+    <label class="photo-box" id="sPhotoBox">
+      <span id="sPhotoEmpty"><span class="cam">📸</span>Foto bareng dia<br><small style="font-weight:600;color:var(--grey)">tap buat buka kamera</small></span>
+      <img id="sPhotoImg" class="hidden" alt="Foto bareng teman">
+      <input type="file" id="sFile" accept="image/*" capture="user">
+    </label>
+    <label class="gallery">atau pilih dari galeri<input type="file" id="sFile2" accept="image/*"></label>
+    <div class="err" id="sErr"></div>
+    <div class="actions">
+      <button class="btn btn-blue" id="sSave">Simpan kotak ini</button>
+      <button class="btn btn-ghost danger hidden" id="sClear">Kosongkan kotak</button>
+      <button class="btn btn-ghost" id="sCancel">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MENU ================= -->
+<div class="scrim hidden" id="menu">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Menu</h2>
+    <div class="rules" style="box-shadow:none;background:var(--lav)">
+      <h3>Aturan main</h3>
+      <ol>
+        <li>Dilarang isi pakai nama sendiri.</li>
+        <li>1 orang cuma boleh ngisi 1 kotak di kartumu.</li>
+        <li>Wajib tanya 1 hal lagi + foto bareng.</li>
+        <li>BINGO? Tunjukin HP-mu ke kakak panitia!</li>
+      </ol>
+    </div>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn btn-ghost danger" id="mReset">Mulai ulang (hapus semua isi kartu)</button>
+      <button class="btn btn-gold" id="mClose">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CELEBRATE ================= -->
+<div class="celebrate hidden" id="cele">
+  <div class="big" id="cBig">BINGO!</div>
+  <div class="who" id="cWho"></div>
+  <p id="cMsg"></p>
+  <div class="time" id="cTime"></div>
+  <button class="btn btn-gold" style="max-width:300px" id="cShare">📸 Simpan kartu jadi foto</button>
+  <button class="btn btn-ghost" style="max-width:300px;color:#D6E4FF;margin-top:8px" id="cOk">Lanjut main</button>
+</div>
+
+<!-- ================= SHARE ================= -->
+<div class="scrim hidden" id="shareM">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Kartu kamu jadi foto! 📸</h2>
+    <img class="share-img" id="shImg" alt="Kartu bingo kamu">
+    <p class="share-tip">Tekan lama fotonya buat simpan ke galeri, atau tap tombol di bawah.<br>Post di Story IG/TikTok & tag <b>@stepup.scholarship</b> <b>@ruangpeduli_org</b></p>
+    <div class="actions">
+      <button class="btn btn-blue" id="shGo">Simpan / Bagikan</button>
+      <button class="btn btn-ghost" id="shClose">Tutup</button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+<div class="toast hidden" id="toast"></div>
+
+<script src="misi.js"></script>
+<script>
+(() => {
+  "use strict";
+  const CFG = window.BINGO || {};
+  const N = 4, SIZE = N * N;
+  const KEY = "stepup-human-bingo-v1";
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- helpers ----------
+  const norm = (s) => (s || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const hash = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return "m" + (h >>> 0).toString(36); };
+  const rng = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.classList.remove("hidden"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add("hidden"), 2600); };
+  const fmtTime = (ms) => new Date(ms).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  const MISSIONS = (CFG.misi || []).filter((m) => m && m.misi).map((m) => ({ id: hash(m.misi), misi: m.misi, tanya: m.tanya || "" }));
+  const TYPES = "ABCDEFGH".slice(0, Math.max(1, Math.min(8, CFG.jumlahTipe || 3))).split("");
+  const NEED_PHOTO = CFG.wajibFoto !== false;
+
+  function layout(type) {
+    const r = rng((CFG.acak || 1) * 7919 + type.charCodeAt(0) * 104729);
+    const pool = MISSIONS.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const cells = pool.slice(0, SIZE);
+    while (cells.length < SIZE) cells.push({ id: "free" + cells.length, misi: "BEBAS ★", free: true });
+    return cells;
+  }
+  const LINES = (() => {
+    const L = [];
+    for (let i = 0; i < N; i++) { L.push([...Array(N)].map((_, j) => i * N + j)); L.push([...Array(N)].map((_, j) => j * N + i)); }
+    L.push([...Array(N)].map((_, j) => j * N + j)); L.push([...Array(N)].map((_, j) => j * N + (N - 1 - j)));
+    return L;
+  })();
+
+  // ---------- state ----------
+  let S = null, cells = [], open = -1, pendingPhoto = null;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); return true; }
+    catch (e) { toast("Memori HP penuh, fotonya nggak kesimpan. Coba foto ulang."); return false; }
+  }
+  const isDone = (c) => c.free || !!S.filled[c.id];
+  const completedLines = () => LINES.filter((l) => l.every((i) => isDone(cells[i])));
+
+  // ---------- join ----------
+  function showJoin() { $("join").classList.remove("hidden"); $("game").classList.add("hidden"); }
+  $("jGo").onclick = () => {
+    const name = $("jName").value.trim(), school = $("jSchool").value.trim();
+    if (!name) { $("jErr").textContent = "Isi nama panggilanmu dulu ya."; return; }
+    if (!MISSIONS.length) { $("jErr").textContent = "Daftar misi kosong. Cek file misi.js."; return; }
+    const type = TYPES[Math.floor(Math.random() * TYPES.length)];
+    S = { name, school, type, filled: {}, lines: [], full: null, joinedAt: Date.now() };
+    save(); startGame();
+  };
+
+  // ---------- game ----------
+  function startGame() {
+    cells = layout(S.type);
+    $("join").classList.add("hidden"); $("game").classList.remove("hidden");
+    $("gHello").textContent = "Halo, " + S.name + "!";
+    $("gBadge").textContent = "KARTU " + S.type;
+    render();
+  }
+  function render() {
+    const winSet = new Set(completedLines().flat());
+    const grid = $("grid");
+    grid.innerHTML = "";
+    cells.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.className = "cell";
+      const f = S.filled[c.id];
+      if (c.free) { b.classList.add("free"); b.textContent = c.misi; }
+      else if (f) {
+        b.classList.add("done");
+        if (f.photo) b.style.backgroundImage = `url("${f.photo}")`;
+        b.innerHTML = `<span class="m">${esc(c.misi)}</span><span class="who">${esc(f.friend)}</span><span class="tick">✓</span>`;
+      } else {
+        b.innerHTML = `<span class="m">${esc(c.misi)}</span><span class="plus">+</span>`;
+      }
+      if (winSet.has(i)) b.classList.add("win");
+      b.onclick = () => !c.free && openSheet(i);
+      grid.appendChild(b);
+    });
+    const done = cells.filter((c) => !c.free && S.filled[c.id]).length + cells.filter((c) => c.free).length;
+    $("gCount").textContent = `${done}/${SIZE} kotak`;
+    const nb = completedLines().length;
+    $("gBingo").textContent = nb ? `🎉 ${nb} BINGO` : "";
+    $("gBar").style.width = (done / SIZE) * 100 + "%";
+    $("gShare").classList.toggle("hidden", !Object.keys(S.filled).length);
+  }
+
+  // ---------- sheet ----------
+  function openSheet(i) {
+    open = i; pendingPhoto = null;
+    const c = cells[i], f = S.filled[c.id];
+    $("sKicker").textContent = `KOTAK ${i + 1} · KARTU ${S.type}`;
+    $("sTitle").textContent = c.misi;
+    $("sAsk").textContent = c.tanya || "Tanya 1 hal lagi soal ini!";
+    $("sAnswer").placeholder = c.tanya || "jawabannya";
+    $("sName").value = f ? f.friend : "";
+    $("sAnswer").value = f ? f.answer || "" : "";
+    $("sErr").textContent = "";
+    $("sFile").value = ""; $("sFile2").value = "";
+    setPreview(f && f.photo);
+    $("sClear").classList.toggle("hidden", !f);
+    $("sSave").textContent = f ? "Simpan perubahan" : "Simpan kotak ini";
+    $("scrim").classList.remove("hidden");
+    document.body.classList.add("lock");
+  }
+  function setPreview(src) {
+    $("sPhotoImg").classList.toggle("hidden", !src);
+    $("sPhotoEmpty").classList.toggle("hidden", !!src);
+    if (src) $("sPhotoImg").src = src;
+  }
+  const closeSheet = () => { $("scrim").classList.add("hidden"); document.body.classList.remove("lock"); open = -1; };
+  $("sCancel").onclick = closeSheet;
+  $("scrim").onclick = (e) => { if (e.target === $("scrim")) closeSheet(); };
+
+  async function compress(file, max = 420, q = 0.62) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+      const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.naturalWidth * s); cv.height = Math.round(img.naturalHeight * s);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL("image/jpeg", q);
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const onPhoto = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    $("sErr").textContent = "Lagi proses foto...";
+    try { pendingPhoto = await compress(file); setPreview(pendingPhoto); $("sErr").textContent = ""; }
+    catch { $("sErr").textContent = "Fotonya nggak kebaca. Coba foto ulang ya."; }
+  };
+  $("sFile").onchange = onPhoto;
+  $("sFile2").onchange = onPhoto;
+  // keep focused inputs visible above the on-screen keyboard (iOS)
+  ["sName", "sAnswer", "jName", "jSchool"].forEach((id) => $(id).addEventListener("focus", (e) =>
+    setTimeout(() => e.target.scrollIntoView({ block: "center", behavior: "smooth" }), 300)));
+
+  function saveCell(i, friend, answer, photo) {
+    const c = cells[i];
+    friend = (friend || "").trim();
+    if (!friend) return "Tulis nama temanmu dulu.";
+    if (norm(friend) === norm(S.name)) return "Nggak boleh pakai nama sendiri 😄";
+    const dup = cells.find((o, j) => j !== i && S.filled[o.id] && norm(S.filled[o.id].friend) === norm(friend));
+    if (dup) return `${friend} udah ngisi kotak "${dup.misi}". Cari teman lain ya!`;
+    if (NEED_PHOTO && !photo) return "Foto bareng dulu ya 📸";
+    const before = completedLines().length, wasFull = !!S.full;
+    const prev = S.filled[c.id];
+    S.filled[c.id] = { friend, answer: (answer || "").trim(), photo: photo || "", t: Date.now() };
+    if (!save()) { if (prev) S.filled[c.id] = prev; else delete S.filled[c.id]; return "Memori HP penuh. Coba hapus 1 foto dulu."; }
+    const lines = completedLines();
+    if (lines.length > before) {
+      S.lines.push(Date.now());
+      if (lines.length === LINES.length && !wasFull) S.full = Date.now();
+      save();
+      render();
+      celebrate(S.full && !wasFull ? "full" : "bingo", lines.length);
+    } else render();
+    return "";
+  }
+  $("sSave").onclick = () => {
+    const c = cells[open], f = S.filled[c.id];
+    const photo = pendingPhoto || (f && f.photo) || "";
+    const err = saveCell(open, $("sName").value, $("sAnswer").value, photo);
+    if (err) { $("sErr").textContent = err; return; }
+    closeSheet();
+    if ($("cele").classList.contains("hidden")) toast("Mantap! Kotak terisi ✓");
+  };
+  $("sClear").onclick = () => {
+    if (!confirm("Kosongkan kotak ini? Fotonya ikut kehapus.")) return;
+    delete S.filled[cells[open].id];
+    S.lines = S.lines.slice(0, completedLines().length);
+    if (completedLines().length < LINES.length) S.full = null;
+    save(); render(); closeSheet();
+  };
+
+  // ---------- menu ----------
+  const menu = (show) => { $("menu").classList.toggle("hidden", !show); document.body.classList.toggle("lock", show); };
+  $("gMenu").onclick = () => menu(true);
+  $("mClose").onclick = () => menu(false);
+  $("menu").onclick = (e) => { if (e.target === $("menu")) menu(false); };
+  $("mReset").onclick = () => {
+    if (!confirm("Yakin mulai ulang? Semua isi kartu dan foto kehapus.")) return;
+    localStorage.removeItem(KEY); location.reload();
+  };
+
+  // ---------- celebration ----------
+  function celebrate(kind, count) {
+    $("cBig").textContent = kind === "full" ? "FULL HOUSE!" : count > 1 ? `BINGO x${count}!` : "BINGO!";
+    $("cBig").style.fontSize = kind === "full" ? "52px" : "";
+    $("cWho").textContent = `${S.name} · Kartu ${S.type}`;
+    $("cMsg").textContent = kind === "full"
+      ? "Semua kotak terisi! Langsung lapor ke kakak panitia buat grand prize 🏆"
+      : "Tunjukin HP-mu ke kakak panitia sekarang! Habis itu lanjut kejar kartu penuh.";
+    $("cTime").textContent = "Jam " + fmtTime(Date.now());
+    $("cele").classList.remove("hidden");
+    document.body.classList.add("lock");
+    confetti();
+    if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+  }
+  $("cOk").onclick = () => { $("cele").classList.add("hidden"); document.body.classList.remove("lock"); };
+
+  function confetti() {
+    const cv = $("confetti"), ctx = cv.getContext("2d");
+    cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+    const colors = ["#F9B735", "#3482F7", "#5DAEF8", "#FFFFFF", "#CFE3FD"];
+    const P = [...Array(140)].map(() => ({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * .5,
+      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, vy: 2 + Math.random() * 3.5, vx: -1.5 + Math.random() * 3,
+      r: Math.random() * 6, vr: -.2 + Math.random() * .4, c: colors[Math.floor(Math.random() * colors.length)] }));
+    const end = performance.now() + 3200;
+    (function frame(now) {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      P.forEach((p) => { p.x += p.vx; p.y += p.vy; p.r += p.vr; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); });
+      if (now < end) requestAnimationFrame(frame); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+    })(performance.now());
+  }
+
+  // ---------- photo card (IG story 1080x1920) ----------
+  let shareBlob = null;
+  const loadImg = (src) => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function wrap(g, text, maxW, maxLines) {
+    const words = String(text).split(/\s+/), lines = [];
+    let cur = "";
+    for (const w of words) {
+      const t = cur ? cur + " " + w : w;
+      if (g.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S*$/, "") + "…"; }
+    return lines;
+  }
+  async function makeCard() {
+    const W = 1080, H = 1920, cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    const g = cv.getContext("2d"), F = '-apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+    g.fillStyle = "#0B2A63"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "rgba(93,174,248,.10)"; g.beginPath(); g.arc(W - 40, 120, 300, 0, 7); g.fill();
+    g.beginPath(); g.arc(60, H - 80, 260, 0, 7); g.fill();
+    const logo = await loadImg("stepup_logo.png");
+    g.fillStyle = "#fff"; rr(g, 60, 70, 270, 210, 28); g.fill();
+    if (logo) { const s = Math.min(230 / logo.width, 175 / logo.height); g.drawImage(logo, 60 + (270 - logo.width * s) / 2, 70 + (210 - logo.height * s) / 2, logo.width * s, logo.height * s); }
+    g.textBaseline = "alphabetic";
+    g.fillStyle = "#fff"; g.font = `900 112px ${F}`; g.fillText("HUMAN", 370, 175);
+    g.fillStyle = "#F9B735"; g.fillText("BINGO", 370, 285);
+    const done = cells.filter((c) => c.free || S.filled[c.id]).length, nb = completedLines().length;
+    g.fillStyle = "#fff"; g.font = `800 50px ${F}`;
+    g.fillText(wrap(g, S.name + (S.school ? " · " + S.school : ""), 960, 1)[0], 60, 385);
+    g.fillStyle = "#9CC3FF"; g.font = `600 36px ${F}`;
+    g.fillText(`Kartu ${S.type} · ${done}/16 kotak${nb ? ` · ${nb} BINGO 🎉` : ""}`, 60, 440);
+    const gap = 18, x0 = 60, y0 = 490, sz = (W - 120 - gap * 3) / 4;
+    const win = new Set(completedLines().flat());
+    for (let i = 0; i < cells.length; i++) {
+      const c = cells[i], f = S.filled[c.id], x = x0 + (i % 4) * (sz + gap), y = y0 + Math.floor(i / 4) * (sz + gap);
+      g.save(); rr(g, x, y, sz, sz, 26); g.clip();
+      if (f && f.photo) {
+        const im = await loadImg(f.photo);
+        if (im) { const s = Math.max(sz / im.width, sz / im.height); g.drawImage(im, x + (sz - im.width * s) / 2, y + (sz - im.height * s) / 2, im.width * s, im.height * s); }
+        const gr = g.createLinearGradient(0, y + sz * .35, 0, y + sz); gr.addColorStop(0, "rgba(11,42,99,0)"); gr.addColorStop(1, "rgba(11,42,99,.92)");
+        g.fillStyle = gr; g.fillRect(x, y, sz, sz);
+        g.fillStyle = "#fff"; g.font = `800 30px ${F}`; g.fillText(wrap(g, f.friend, sz - 28, 1)[0], x + 14, y + sz - 18);
+        g.fillStyle = "rgba(255,255,255,.85)"; g.font = `600 20px ${F}`;
+        wrap(g, c.misi, sz - 28, 2).forEach((l, k) => g.fillText(l, x + 14, y + sz - 84 + k * 24));
+      } else {
+        g.fillStyle = c.free ? "#F9B735" : "#1A3B7E"; g.fillRect(x, y, sz, sz);
+        g.fillStyle = c.free ? "#0B2A63" : "#9CC3FF"; g.font = `700 25px ${F}`;
+        const ls = wrap(g, c.misi, sz - 32, 5);
+        ls.forEach((l, k) => g.fillText(l, x + 16, y + 44 + k * 31));
+      }
+      g.restore();
+      if (win.has(i)) { g.strokeStyle = "#F9B735"; g.lineWidth = 9; rr(g, x + 4, y + 4, sz - 8, sz - 8, 22); g.stroke(); }
+    }
+    const fy = y0 + 4 * sz + 3 * gap + 110;
+    g.fillStyle = "#F9B735"; g.font = `900 54px ${F}`; g.fillText("Bagikan keseruannya!", 60, fy);
+    g.fillStyle = "#fff"; g.font = `700 38px ${F}`; g.fillText("@stepup.scholarship   @ruangpeduli_org", 60, fy + 70);
+    g.fillStyle = "#9CC3FF"; g.font = `600 30px ${F}`;
+    g.fillText("StepUp Scholarship 2027 · Onboarding " + new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }), 60, fy + 125);
+    const url = cv.toDataURL("image/jpeg", 0.88);
+    shareBlob = await new Promise((res) => cv.toBlob(res, "image/jpeg", 0.88));
+    return url;
+  }
+  async function openShare() {
+    $("gShare").textContent = "Lagi bikin fotonya...";
+    try {
+      $("shImg").src = await makeCard();
+      $("shareM").classList.remove("hidden"); document.body.classList.add("lock");
+    } catch (e) { toast("Gagal bikin foto kartu. Coba lagi ya."); }
+    $("gShare").textContent = "📸 Simpan kartu jadi foto";
+  }
+  function download() {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(shareBlob); a.download = "human-bingo-stepup.jpg";
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
+  $("gShare").onclick = openShare;
+  $("cShare").onclick = () => { $("cele").classList.add("hidden"); document.body.classList.remove("lock"); openShare(); };
+  $("shClose").onclick = () => { $("shareM").classList.add("hidden"); document.body.classList.remove("lock"); };
+  $("shareM").onclick = (e) => { if (e.target === $("shareM")) $("shClose").onclick(); };
+  $("shGo").onclick = async () => {
+    if (!shareBlob) return;
+    const file = typeof File === "function" ? new File([shareBlob], "human-bingo-stepup.jpg", { type: "image/jpeg" }) : null;
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "Human Bingo StepUp" }); return; }
+      catch (e) { if (e && e.name === "AbortError") return; }
+    }
+    download();
+    toast("Foto kartu ke-download ✓");
+  };
+
+  // ---------- boot ----------
+  try { localStorage.setItem(KEY + "-t", "1"); localStorage.removeItem(KEY + "-t"); }
+  catch { setTimeout(() => toast("Browser ini nggak bisa nyimpen kartu. Jangan tutup tab ini ya!"), 500); }
+  S = load();
+  if (S && S.name && S.filled) startGame(); else showJoin();
+  window.__bingo = { get state() { return S; }, get cells() { return cells; }, saveCell, LINES, makeCard };
+})();
+</script>
+</body>
+</html>

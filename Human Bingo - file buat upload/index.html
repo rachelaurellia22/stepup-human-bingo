@@ -666,7 +666,7 @@
     g.restore();
     g.fillStyle = "#F3EFE6"; g.font = `600 25px ${MONO}`; g.textAlign = "right";
     g.fillText("STEPUP SCHOLARSHIP 2027", W - 60, 120);
-    g.fillStyle = "#FF8A3D"; g.fillText(`ROLL ${cardCode()} · ${dd}.${mm}.${d.getFullYear()}`, W - 60, 162);
+    g.fillStyle = "#FF8A3D"; g.fillText(`${dd}.${mm}.${d.getFullYear()}`, W - 60, 162);
     g.textAlign = "left";
     g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 14;
     g.fillStyle = "#FFFFFF"; g.font = `italic 400 84px ${SERIF}`; g.fillText("i am part of", 58, 322);
@@ -704,7 +704,7 @@
     g.fillStyle = INK; g.textBaseline = "alphabetic";
     g.font = `500 26px ${MONO}`;
     g.fillText("STEPUP SCHOLARSHIP 2027", 60, 96);
-    g.textAlign = "right"; g.fillText(`ROLL ${cardCode()} · ${dd}.${mm}.${d.getFullYear()}`, W - 60, 96); g.textAlign = "left";
+    g.textAlign = "right"; g.fillText(`${dd}.${mm}.${d.getFullYear()}`, W - 60, 96); g.textAlign = "left";
     g.fillRect(60, 116, W - 120, 3);
     g.font = `italic 400 104px ${SERIF}`; g.fillText("i am part of", 56, 270);
     let hs = 250; g.font = `900 ${hs}px ${SANS}`;
@@ -774,11 +774,6 @@
     };
     const full = done === 16;
     if (!full) for (const l of completedLines()) capsule(l[0], l[l.length - 1]);
-    if (!full && nb) { // handwritten note next to the headline
-      g.save(); g.translate(W - 64, 238); g.rotate(-0.07);
-      g.fillStyle = MARK; g.font = `italic 700 66px ${SERIF}`; g.textAlign = "right";
-      g.fillText(nb > 1 ? `bingo x${nb}!` : "bingo!", 0, 0); g.restore(); g.textAlign = "left";
-    }
     g.restore();
     if (full) { // rubber stamp
       g.save(); g.translate(W - 290, sheetY + sheetH - 150); g.rotate(-0.2);
@@ -789,8 +784,8 @@
     }
 
     // zine-style info block
-    const fy = sheetY + sheetH + 72;
-    const rows = [["NAMA", S.name], ["DARI", S.school || "—"], ["BINGO", nb ? `${nb}X` : "—"]];
+    const fy = sheetY + sheetH + 90;
+    const rows = [["NAMA", S.name], ["DARI", S.school || "—"]];
     rows.forEach(([k, v], i) => {
       const y = fy + i * 46;
       g.fillStyle = "#8A867C"; g.font = `600 24px ${MONO}`; g.fillText(k, 60, y);
